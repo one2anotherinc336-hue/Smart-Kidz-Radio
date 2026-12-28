@@ -74,7 +74,7 @@ jobs:
           chmod 444 charter_guard.py
 
           python - << 'PY'
-          import datetime, email.utils, json, os, re, subprocess, urllib.request
+          import datetime, email.utils, json, os, re, subprocess, time, urllib.error, urllib.request
           import xml.etree.ElementTree as ET
           from pathlib import Path
           import soundfile as sf
@@ -106,7 +106,7 @@ jobs:
           ]
           today = datetime.date.today().isoformat()
           api_host = "generativelanguage" + "." + "googleapis" + "." + "com"
-          url = f"https://{api_host}/v1beta/models/gemini-3.5-flash-lite:generateContent"
+          models = ("gemini-2.5-flash-lite", "gemini-2.0-flash-lite")
           avoid = "; ".join(past[-25:])
           prompt = (
               f"{MISSION_RULES} "
@@ -119,16 +119,36 @@ jobs:
               "contents": [{"parts": [{"text": prompt}]}],
               "tools": [{"googleSearch": {}}],
           }
-          req = urllib.request.Request(
-              url,
-              data=json.dumps(payload).encode("utf-8"),
-              headers={
-                  "Content-Type": "application/json",
-                  "x-goog-api-key": os.environ["GEMINI_API_KEY"].strip(),
-              },
-          )
-          with urllib.request.urlopen(req, timeout=90) as resp:
-              data = json.loads(resp.read().decode("utf-8"))
+          data = None
+          last_error = None
+          for model in models:
+              url = f"https://{api_host}/v1beta/models/{model}:generateContent"
+              for attempt in range(3):
+                  req = urllib.request.Request(
+                      url,
+                      data=json.dumps(payload).encode("utf-8"),
+                      headers={
+                          "Content-Type": "application/json",
+                          "x-goog-api-key": os.environ["GEMINI_API_KEY"].strip(),
+                      },
+                  )
+                  try:
+                      with urllib.request.urlopen(req, timeout=90) as resp:
+                          data = json.loads(resp.read().decode("utf-8"))
+                      break
+                  except urllib.error.HTTPError as exc:
+                      last_error = exc
+                      if exc.code not in (429, 500, 502, 503, 504):
+                          raise
+                      if attempt == 2:
+                          break
+                      retry_after = exc.headers.get("Retry-After")
+                      delay = int(retry_after) if retry_after and retry_after.isdigit() else (15 * (2 ** attempt))
+                      time.sleep(delay)
+              if data is not None:
+                  break
+          if data is None:
+              raise last_error or RuntimeError("Gemini request failed without an HTTP response")
           parts = data["candidates"][0]["content"]["parts"]
           script_text = enforce_safe_script(" ".join(p.get("text", "") for p in parts).strip())
 
