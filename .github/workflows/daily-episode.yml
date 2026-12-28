@@ -106,7 +106,7 @@ jobs:
           ]
           today = datetime.date.today().isoformat()
           api_host = "generativelanguage" + "." + "googleapis" + "." + "com"
-          models = ("gemini-2.5-flash-lite", "gemini-2.0-flash-lite")
+          models = ("gemini-3.5-flash-lite", "gemini-2.5-flash-lite", "gemini-2.0-flash-lite")
           avoid = "; ".join(past[-25:])
           prompt = (
               f"{MISSION_RULES} "
@@ -138,6 +138,8 @@ jobs:
                       break
                   except urllib.error.HTTPError as exc:
                       last_error = exc
+                      if exc.code in (404, 400):
+                          break
                       if exc.code not in (429, 500, 502, 503, 504):
                           raise
                       if attempt == 2:
