@@ -2,12 +2,12 @@
 <rss xmlns:itunes="http://www.itunes.com/dtds/podcast-1.0.dtd" version="2.0" xmlns:itunes="http://www.itunes.com/dtds/podcast-1.0.dtd">
   <channel>
     <title>The World of Smart Kids Radio</title>
-    <link>https://github.io</link>
+    <link>https://one2anotherinc336.github.io/smart-kids-radio</link>
     <description>Curiosity-packed audio episodes for smart kids, built with a consistent radio host voice.</description>
     <language>en-us</language>
     <itunes:author>The World of Smart Kids Radio</itunes:author>
     <itunes:explicit>false</itunes:explicit>
-    <itunes:image href="https://github.io/cover.jpg" />
+    <itunes:image href="https://one2anotherinc336.github.io/smart-kids-radio/cover.jpg" />
     <itunes:category text="Kids &amp; Family" />
     <itunes:owner>
       <itunes:name>The World of Smart Kids Radio</itunes:name>
@@ -18,7 +18,7 @@
       <description>Smart Kids Ep02 on The World of Smart Kids Radio.</description>
       <guid isPermaLink="false">smart-kids-smart-kids-ep02</guid>
       <pubDate>Mon, 28 Dec 2026 20:10:54 +0000</pubDate>
-      <enclosure url="https://github.io/smart-kids-ep02.mp3" type="audio/mpeg" length="628235" />
+      <enclosure url="https://one2anotherinc336.github.io/smart-kids-radio/smart-kids-ep02.mp3" type="audio/mpeg" length="628235" />
       <itunes:duration>39</itunes:duration>
     </item>
     <item>
@@ -26,7 +26,7 @@
       <description>Smart Kids Ep01 on The World of Smart Kids Radio.</description>
       <guid isPermaLink="false">smart-kids-smart-kids-ep01</guid>
       <pubDate>Mon, 28 Dec 2026 20:01:20 +0000</pubDate>
-      <enclosure url="https://github.io/smart-kids-ep01.mp3" type="audio/mpeg" length="789567" />
+      <enclosure url="https://one2anotherinc336.github.io/smart-kids-radio/smart-kids-ep01.mp3" type="audio/mpeg" length="789567" />
       <itunes:duration>49</itunes:duration>
     </item>
   </channel>
