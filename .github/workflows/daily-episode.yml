@@ -212,8 +212,16 @@ jobs:
               ).strip())))
               title = ep.stem.replace("-", " ").title()
               item = ET.SubElement(channel, "item")
+              meta_file = ep.with_suffix(".txt")
+              desc = f"{title} on {SHOW_TITLE}."
+              if meta_file.exists():
+                  lines = [ln.strip() for ln in meta_file.read_text(encoding="utf-8").splitlines() if ln.strip()]
+                  if lines:
+                      title = lines[0]
+                  if len(lines) > 1:
+                      desc = " ".join(lines[1:])
               ET.SubElement(item, "title").text = title
-              ET.SubElement(item, "description").text = f"{title} on {SHOW_TITLE}."
+              ET.SubElement(item, "description").text = desc
               ET.SubElement(item, "guid", {"isPermaLink": "false"}).text = f"smart-kids-{ep.stem}"
               ET.SubElement(item, "pubDate").text = email.utils.format_datetime(pub_dt)
               ET.SubElement(item, "enclosure", {"url": f"{BASE_URL}/{ep.name}", "type": "audio/mpeg", "length": str(st.st_size)})
