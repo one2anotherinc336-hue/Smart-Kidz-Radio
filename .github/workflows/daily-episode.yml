@@ -106,7 +106,26 @@ jobs:
           ]
           today = datetime.date.today().isoformat()
           api_host = "generativelanguage" + "." + "googleapis" + "." + "com"
-          models = ("gemini-3.5-flash-lite", "gemini-2.5-flash-lite", "gemini-2.0-flash-lite")
+          key = os.environ["GEMINI_API_KEY"].strip()
+          try:
+              models_req = urllib.request.Request(
+                  f"https://{api_host}/v1beta/models",
+                  headers={"x-goog-api-key": key},
+              )
+              with urllib.request.urlopen(models_req, timeout=90) as resp:
+                  available = json.loads(resp.read().decode("utf-8"))
+              models = [
+                  item["name"].split("/")[-1]
+                  for item in available.get("models", [])
+                  if "generateContent" in item.get("supportedGenerationMethods", [])
+                  and "gemini" in item["name"].lower()
+              ]
+              priority = ("gemini-2.5-flash-lite", "gemini-3.5-flash-lite", "gemini-2.5-flash", "gemini-2.0-flash-lite", "gemini-2.0-flash")
+              models = sorted(models, key=lambda name: (priority.index(name) if name in priority else len(priority)))
+          except (urllib.error.HTTPError, urllib.error.URLError, json.JSONDecodeError):
+              models = ("gemini-2.5-flash-lite", "gemini-3.5-flash-lite", "gemini-2.5-flash", "gemini-2.0-flash-lite", "gemini-2.0-flash")
+          if not models:
+              raise RuntimeError("Gemini API returned no models that support generateContent")
           avoid = "; ".join(past[-25:])
           prompt = (
               f"{MISSION_RULES} "
@@ -129,7 +148,7 @@ jobs:
                       data=json.dumps(payload).encode("utf-8"),
                       headers={
                           "Content-Type": "application/json",
-                          "x-goog-api-key": os.environ["GEMINI_API_KEY"].strip(),
+                          "x-goog-api-key": key,
                       },
                   )
                   try:
