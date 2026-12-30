@@ -1,230 +1,51 @@
-name: Daily Smart Kidz Radio Episode
+bash -lc '
+set -euo pipefail
+cd "$HOME/podcast"
 
-on:
-  schedule:
-    - cron: "0 12 * * *"
-  workflow_dispatch:
+WF=".github/workflows/daily-episode.yml"
+python3 - "$WF" << "PY"
+import sys
+from pathlib import Path
 
-permissions:
-  contents: write
-  actions: write
+wf = Path(sys.argv[1])
+text = wf.read_text(encoding="utf-8")
+marker = "          ET.indent(rss, space=\"  \")"
 
-concurrency:
-  group: daily-episode
-  cancel-in-progress: false
+tail_fix = "\n".join([
+    marker,
+    "          ET.ElementTree(rss).write(REPO_DIR / \"feed.xml\", encoding=\"utf-8\", xml_declaration=True)",
+    "          print(\"Wrote feed.xml successfully\")",
+    "          PY",
+    "",
+    "      - name: Commit and push updated episode and feed",
+    "        env:",
+    "          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}",
+    "        run: |",
+    "          git config user.name \"github-actions[bot]\"",
+    "          git config user.email \"41898282+github-actions[bot]@https://github.com\"",
+    "          git add feed.xml used_topics.json smart-kids-ep*.mp3 smart-kids-ep*.txt",
+    "          if git diff --cached --quiet; then",
+    "            echo \"No new episode files to commit.\"",
+    "            exit 0",
+    "          fi",
+    "          git commit -m \"chore: publish daily Smart Kidz Radio episode\"",
+    "          git pull --rebase origin main",
+    "          git push origin main",
+    "",
+])
 
-jobs:
-  publish:
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
-    steps:
-      - uses: actions/checkout@v4
+if "Commit and push updated episode and feed" not in text:
+    idx = text.rfind("ET.indent(rss, space=\"  \")")
+    if idx != -1:
+        line_start = text.rfind("\n", 0, idx) + 1
+        text = text[:line_start] + tail_fix
+        wf.write_text(text, encoding="utf-8")
+        print("OK: Appended feed.xml write + git commit/push step.")
+    else:
+        print("WARN: Marker not found; inspect file manually.")
+else:
+    print("OK: Commit/push step already present.")
+PY
 
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.11"
-
-      - name: Install audio tools
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y ffmpeg espeak-ng libsndfile1 curl
-          pip install -U kokoro-onnx soundfile
-
-      - name: Download Kokoro v1.0 voice files
-        run: |
-          GH="github"
-          DOM="com"
-          BASE="https://${GH}.${DOM}/thewh1teagle/kokoro-onnx/releases/download/model-files-v1.0"
-          curl -fL --retry 3 -o kokoro-v1.0.onnx "${BASE}/kokoro-v1.0.onnx"
-          curl -fL --retry 3 -o voices-v1.0.bin "${BASE}/voices-v1.0.bin"
-
-      - name: Write guard, generate daily episode, and update feed.xml
-        env:
-          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
-        run: |
-          cat << 'GUARD' > charter_guard.py
-          import re
-
-          MISSION_RULES = (
-              "You host The World of Smart Kidz Radio for elementary school children (ages 6 to 11). "
-              "Use today's real-life, verified, age-appropriate news from science, space, nature, health, "
-              "community helpers, and everyday problem-solving. "
-              "Educate and guide tomorrow's doctors, lawyers, police officers, firefighters, and outstanding, "
-              "upstanding citizens with curiosity, honesty, kindness, teamwork, and respect for every neighbor. "
-              "Never include cursing, profanity, hatred, insults, violence, scary headlines, or anything "
-              "that divides people by background, beliefs, or group. "
-              "Output plain spoken sentences only with no headings, lists, links, or stage directions."
-          )
-
-          BLOCKED_PATTERNS = [
-              r"\b(fuck|fucking|shit|bitch|asshole|bastard|damn|hell|crap|dick|pussy|slut|whore)\b",
-              r"\b(hate|hatred|kill|murder|racist|racism|sexist|slur|supremacy|nazi|terrorist)\b",
-              r"\b(us vs them|divide us|enemy group|inferior|go back to where)\b",
-          ]
-
-          def enforce_safe_script(text: str) -> str:
-              cleaned = " ".join(text.split())
-              if len(cleaned) < 40:
-                  raise ValueError("Blocked: script too short or empty.")
-              for pattern in BLOCKED_PATTERNS:
-                  if re.search(pattern, cleaned, flags=re.IGNORECASE):
-                      raise ValueError(f"Blocked by charter filter: {pattern}")
-              return cleaned
-          GUARD
-          chmod 444 charter_guard.py
-
-          python - << 'PY'
-          import datetime, email.utils, json, os, re, subprocess, time, urllib.error, urllib.request
-          import xml.etree.ElementTree as ET
-          from pathlib import Path
-          import soundfile as sf
-          from kokoro_onnx import Kokoro
-          from charter_guard import MISSION_RULES, enforce_safe_script
-
-          REPO_DIR = Path(".")
-          FEED_PATH = REPO_DIR / "feed.xml"
-          HISTORY_PATH = REPO_DIR / "topics_history.json"
-          USER = "one2anotherinc336-hue"
-          REPO = "Smart-Kidz-Radio"
-          BASE_URL = f"https://{USER}.github.io/{REPO}"
-          OWNER_EMAIL = "one2anotherinc336@gmail.com"
-          SHOW_TITLE = "The World of Smart Kidz Radio"
-          SHOW_DESC = "Curiosity-packed audio episodes for smart kids, built with a consistent radio host voice."
-          ITUNES_NS = "http://itunes.com"
-          ET.register_namespace("itunes", ITUNES_NS)
-
-          nums = [
-              int(m.group(1))
-              for p in REPO_DIR.glob("smart-kids-ep*.mp3")
-              if (m := re.search(r"smart-kids-ep(\d+)\.mp3$", p.name))
-          ]
-          slug = f"smart-kids-ep{(max(nums) + 1) if nums else 3:02d}"
-
-          past = json.loads(HISTORY_PATH.read_text(encoding="utf-8")) if HISTORY_PATH.exists() else [
-              "how rainbows form",
-              "why the sky is blue",
-          ]
-          today = datetime.date.today().isoformat()
-          api_host = "generativelanguage" + "." + "googleapis" + "." + "com"
-          key = os.environ["GEMINI_API_KEY"].strip()
-          try:
-              models_req = urllib.request.Request(
-                  f"https://{api_host}/v1beta/models",
-                  headers={"x-goog-api-key": key},
-              )
-              with urllib.request.urlopen(models_req, timeout=90) as resp:
-                  available = json.loads(resp.read().decode("utf-8"))
-              models = [
-                  item["name"].split("/")[-1]
-                  for item in available.get("models", [])
-                  if "generateContent" in item.get("supportedGenerationMethods", [])
-                  and "gemini" in item["name"].lower()
-              ]
-              priority = ("gemini-2.5-flash-lite", "gemini-3.5-flash-lite", "gemini-2.5-flash", "gemini-2.0-flash-lite", "gemini-2.0-flash")
-              models = sorted(models, key=lambda name: (priority.index(name) if name in priority else len(priority)))
-          except (urllib.error.HTTPError, urllib.error.URLError, json.JSONDecodeError):
-              models = ("gemini-2.5-flash-lite", "gemini-3.5-flash-lite", "gemini-2.5-flash", "gemini-2.0-flash-lite", "gemini-2.0-flash")
-          if not models:
-              raise RuntimeError("Gemini API returned no models that support generateContent")
-          avoid = "; ".join(past[-25:])
-          prompt = (
-              f"{MISSION_RULES} "
-              f"Search online for one positive, real-life news story happening around {today} "
-              f"that fits elementary school listeners. Avoid repeating: {avoid}. "
-              f"Write a lively 60-second radio segment explaining what happened and how kids "
-              f"can practice curiosity, fairness, safety, or helping others today."
-          )
-          payload = {
-              "contents": [{"parts": [{"text": prompt}]}],
-              "tools": [{"googleSearch": {}}],
-          }
-          data = None
-          last_error = None
-          for model in models:
-              url = f"https://{api_host}/v1beta/models/{model}:generateContent"
-              for attempt in range(3):
-                  req = urllib.request.Request(
-                      url,
-                      data=json.dumps(payload).encode("utf-8"),
-                      headers={
-                          "Content-Type": "application/json",
-                          "x-goog-api-key": key,
-                      },
-                  )
-                  try:
-                      with urllib.request.urlopen(req, timeout=90) as resp:
-                          data = json.loads(resp.read().decode("utf-8"))
-                      break
-                  except urllib.error.HTTPError as exc:
-                      last_error = exc
-                      if exc.code in (404, 400):
-                          break
-                      if exc.code not in (429, 500, 502, 503, 504):
-                          raise
-                      if attempt == 2:
-                          break
-                      retry_after = exc.headers.get("Retry-After")
-                      delay = int(retry_after) if retry_after and retry_after.isdigit() else (15 * (2 ** attempt))
-                      time.sleep(delay)
-              if data is not None:
-                  break
-          if data is None:
-              raise last_error or RuntimeError("Gemini request failed without an HTTP response")
-          parts = data["candidates"][0]["content"]["parts"]
-          script_text = enforce_safe_script(" ".join(p.get("text", "") for p in parts).strip())
-
-          wav_path = REPO_DIR / f"{slug}.wav"
-          mp3_path = REPO_DIR / f"{slug}.mp3"
-          kokoro = Kokoro("kokoro-v1.0.onnx", "voices-v1.0.bin")
-          blend = (
-              kokoro.get_voice_style("am_puck") * 0.65
-              + kokoro.get_voice_style("bm_fable") * 0.35
-          )
-          samples, sr = kokoro.create(script_text, voice=blend, speed=1.0, lang="en-us")
-          sf.write(str(wav_path), samples, sr)
-          af = "highpass=f=80,acompressor=threshold=-18dB:ratio=3:attack=5:release=50,loudnorm=I=-16:TP=-1.5:LRA=11"
-          subprocess.run(
-              ["ffmpeg", "-y", "-i", str(wav_path), "-af", af, "-b:a", "128k", "-ar", "44100", str(mp3_path)],
-              check=True,
-          )
-          wav_path.unlink(missing_ok=True)
-
-          rss = ET.Element("rss", {"version": "2.0"})
-          channel = ET.SubElement(rss, "channel")
-          ET.SubElement(channel, "title").text = SHOW_TITLE
-          ET.SubElement(channel, "link").text = BASE_URL
-          ET.SubElement(channel, "description").text = SHOW_DESC
-          ET.SubElement(channel, "language").text = "en-us"
-          ET.SubElement(channel, f"{{{ITUNES_NS}}}author").text = SHOW_TITLE
-          ET.SubElement(channel, f"{{{ITUNES_NS}}}explicit").text = "false"
-          ET.SubElement(channel, f"{{{ITUNES_NS}}}image", {"href": f"{BASE_URL}/cover.jpg"})
-          ET.SubElement(channel, f"{{{ITUNES_NS}}}category", {"text": "Kids & Family"})
-          owner = ET.SubElement(channel, f"{{{ITUNES_NS}}}owner")
-          ET.SubElement(owner, f"{{{ITUNES_NS}}}name").text = SHOW_TITLE
-          ET.SubElement(owner, f"{{{ITUNES_NS}}}email").text = OWNER_EMAIL
-
-          for ep in sorted(REPO_DIR.glob("smart-kids-ep*.mp3"), key=lambda p: p.name, reverse=True):
-              st = ep.stat()
-              pub_dt = datetime.datetime.fromtimestamp(st.st_mtime, tz=datetime.timezone.utc)
-              dur = max(1, round(float(subprocess.check_output(
-                  ["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "default=noprint_wrappers=1:nokey=1", str(ep)],
-                  text=True,
-              ).strip())))
-              title = ep.stem.replace("-", " ").title()
-              item = ET.SubElement(channel, "item")
-              meta_file = ep.with_suffix(".txt")
-              desc = f"{title} on {SHOW_TITLE}."
-              if meta_file.exists():
-                  lines = [ln.strip() for ln in meta_file.read_text(encoding="utf-8").splitlines() if ln.strip()]
-                  if lines:
-                      title = lines[0]
-                  if len(lines) > 1:
-                      desc = " ".join(lines[1:])
-              ET.SubElement(item, "title").text = title
-              ET.SubElement(item, "description").text = desc
-              ET.SubElement(item, "guid", {"isPermaLink": "false"}).text = f"smart-kids-{ep.stem}"
-              ET.SubElement(item, "pubDate").text = email.utils.format_datetime(pub_dt)
-              ET.SubElement(item, "enclosure", {"url": f"{BASE_URL}/{ep.name}", "type": "audio/mpeg", "length": str(st.st_size)})
-              ET.SubElement(item, f"{{{ITUNES_NS}}}duration").text = str(dur)
-
-          ET.indent(rss, space="  ")
+tail -n 22 "$WF"
+'
