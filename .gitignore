@@ -1,0 +1,11 @@
+*.onnx
+*.bin
+*.wav
+*.bak
+__pycache__/
+jarvis_kalshi_bridge.py
+test_voice.*
+.env
+.env_podcast
+.guard.sha256
+.owner_email
