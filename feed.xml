@@ -1,41 +1,45 @@
-<?xml version="1.0" encoding="UTF-8"?>
-<rss version="2.0" xmlns:itunes="http://www.itunes.com/dtds/podcast-1.0.dtd">
+<?xml version='1.0' encoding='utf-8'?>
+<rss xmlns:itunes="http://www.itunes.com/dtds/podcast-1.0.dtd" version="2.0">
   <channel>
     <title>Smart Kidz Radio</title>
     <link>https://one2anotherinc336-hue.github.io/Smart-Kidz-Radio/</link>
     <description>Bite-sized science adventures for curious kids.</description>
     <language>en-us</language>
-    <itunes:image href="https://one2anotherinc336-hue.github.io/Smart-Kidz-Radio/cover.jpg"/>
+    <itunes:image href="https://one2anotherinc336-hue.github.io/Smart-Kidz-Radio/cover.jpg" />
     <item>
       <title>Why Do Cats Purr?</title>
-      <description>Discover the hidden superpowers behind your kitty's cozy motorboat rumble!</description>
-      <guid isPermaLink="false">smart-kids-smart-kids-ep04</guid>
-      <pubDate>Tue, 29 Dec 2026 02:56:40 +0000</pubDate>
+      <description>How cat purr vibrations work as a built-in comfort button and may help bones stay strong.</description>
+      <guid isPermaLink="false">smart-kids-ep04</guid>
+      <pubDate>Tue, 29 Dec 2026 02:46:12 +0000</pubDate>
       <enclosure url="https://one2anotherinc336-hue.github.io/Smart-Kidz-Radio/smart-kids-ep04.mp3" type="audio/mpeg" length="511532" />
+      <itunes:episode>4</itunes:episode>
       <itunes:duration>32</itunes:duration>
     </item>
     <item>
       <title>Why Do Bananas Have Strings?</title>
-      <description>Ever wonder what those little stringy things on bananas actually do? Let's peel back the truth together!</description>
-      <guid isPermaLink="false">smart-kids-smart-kids-ep03</guid>
-      <pubDate>Tue, 29 Dec 2026 02:56:41 +0000</pubDate>
+      <description>How phloem bundles act like tiny superhighways carrying water and nutrients inside bananas.</description>
+      <guid isPermaLink="false">smart-kids-ep03</guid>
+      <pubDate>Tue, 29 Dec 2026 02:35:06 +0000</pubDate>
       <enclosure url="https://one2anotherinc336-hue.github.io/Smart-Kidz-Radio/smart-kids-ep03.mp3" type="audio/mpeg" length="538412" />
+      <itunes:episode>3</itunes:episode>
       <itunes:duration>34</itunes:duration>
     </item>
     <item>
-      <title>Curious Minds Mystery Hour</title>
-      <description>Tune in to The World of Smart Kidz Radio for a bite-sized science adventure packed with fun facts for curious listeners.</description>
-      <guid isPermaLink="false">smart-kids-smart-kids-ep02</guid>
-      <pubDate>Tue, 29 Dec 2026 02:56:42 +0000</pubDate>
+      <title>How Rainbows Paint the Sky</title>
+      <description>How floating raindrops act like tiny prisms and mirrors to split sunlight into seven colors.</description>
+      <guid isPermaLink="false">smart-kids-ep02</guid>
+      <pubDate>Mon, 28 Dec 2026 20:10:54 +0000</pubDate>
       <enclosure url="https://one2anotherinc336-hue.github.io/Smart-Kidz-Radio/smart-kids-ep02.mp3" type="audio/mpeg" length="628235" />
+      <itunes:episode>2</itunes:episode>
       <itunes:duration>39</itunes:duration>
     </item>
     <item>
-      <title>How Rainbows Paint the Sky</title>
-      <description>Grab your detective hats! Find out how sunshine and falling raindrops act like tiny prisms and mirrors to split white light into red, orange, yellow, green, blue, indigo, and violet.</description>
-      <guid isPermaLink="false">smart-kids-smart-kids-ep01</guid>
-      <pubDate>Tue, 29 Dec 2026 02:56:42 +0000</pubDate>
+      <title>Why Is the Sky Blue?</title>
+      <description>How sunlight scatters off tiny gases in Earth's air to paint the sky blue.</description>
+      <guid isPermaLink="false">smart-kids-ep01</guid>
+      <pubDate>Mon, 28 Dec 2026 20:01:20 +0000</pubDate>
       <enclosure url="https://one2anotherinc336-hue.github.io/Smart-Kidz-Radio/smart-kids-ep01.mp3" type="audio/mpeg" length="789567" />
+      <itunes:episode>1</itunes:episode>
       <itunes:duration>49</itunes:duration>
     </item>
   </channel>
