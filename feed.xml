@@ -1,18 +1,11 @@
-<?xml version='1.0' encoding='utf-8'?>
-<rss xmlns:itunes="http://www.itunes.com/dtds/podcast-1.0.dtd" version="2.0">
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0" xmlns:itunes="http://itunes.com">
   <channel>
-    <title>The World of Smart Kidz Radio</title>
-    <link>https://one2anotherinc336-hue.github.io/Smart-Kidz-Radio</link>
-    <description>Curiosity-packed audio episodes for smart kids, built with a consistent radio host voice.</description>
+    <title>Smart Kidz Radio</title>
+    <link>https://one2anotherinc336-hue.github.io/Smart-Kidz-Radio/</link>
+    <description>Bite-sized science adventures for curious kids.</description>
     <language>en-us</language>
-    <itunes:author>The World of Smart Kidz Radio</itunes:author>
-    <itunes:explicit>false</itunes:explicit>
-    <itunes:image href="https://one2anotherinc336-hue.github.io/Smart-Kidz-Radio/cover.jpg" />
-    <itunes:category text="Kids &amp; Family" />
-    <itunes:owner>
-      <itunes:name>The World of Smart Kidz Radio</itunes:name>
-      <itunes:email>one2anotherinc336@gmail.com</itunes:email>
-    </itunes:owner>
+    <itunes:image href="https://one2anotherinc336-hue.github.io/Smart-Kidz-Radio/cover.jpg"/>
     <item>
       <title>Why Do Cats Purr?</title>
       <description>Discover the hidden superpowers behind your kitty's cozy motorboat rumble!</description>
